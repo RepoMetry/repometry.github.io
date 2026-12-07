@@ -5,125 +5,475 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SP-29 · GitHub Analyzer (RepoMetry)</title>
 <meta name="description" content="SP-29, GitHub Analyzer (RepoMetry): a CS 4850 Senior Project at Kennesaw State University, Fall 2026.">
+<script>
+  /* Same rule as the app: the saved choice, else the system's. Runs before paint so there is no flash. */
+  (function () {
+    var t;
+    try { t = localStorage.getItem('repometry-site-theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 <style>
+  /*
+   * The RepoMetry app's own theme (web/src/index.css), ported to plain CSS:
+   * frosted white glass over a milky pastel backdrop in light, navy glass over
+   * blue light streaks in dark. Teal is the accent in light, blue in dark.
+   */
   :root {
-    --blue: #1d4ed8;
-    --blue-dark: #1e3a8a;
-    --blue-soft: #dbeafe;
-    --ink: #0f172a;
-    --muted: #475569;
-    --card: #ffffff;
-    --bg: #f1f5f9;
+    --ink: #1f2937;
+    --stone-900: #1c1917;
+    --stone-800: #292524;
+    --stone-700: #44403c;
+    --stone-600: #57534e;
+    --stone-500: #78716c;
+    --stone-400: #a8a29e;
+    --page: #eef1f5;
+    --accent: #14b8a6;
+    --accent-soft: #2dd4bf;
+    --accent-deep: #0d9488;
+    --glass: rgb(255 255 255 / 0.72);
+    --glass-edge: rgb(255 255 255 / 0.95);
+    --glass-shadow: 0 14px 40px -18px rgb(100 116 139 / 0.35);
+    --glass-inset: inset 0 1px 0 rgb(255 255 255 / 0.7);
+    --item-active: rgb(255 255 255 / 0.85);
+    --item-hover: rgb(255 255 255 / 0.5);
+    --hairline: rgb(28 25 23 / 0.06);
+    --chip: rgb(28 25 23 / 0.05);
+    --btn-glass: rgb(255 255 255 / 0.65);
+    --btn-glass-hover: rgb(255 255 255 / 0.8);
+    --logo: linear-gradient(135deg, #f9a8d4, #a5b4fc 50%, #67e8f9);
+    --iridescent: linear-gradient(120deg, rgb(251 207 232 / 0.75), rgb(221 214 254 / 0.75) 45%, rgb(186 230 253 / 0.8));
+    --dot-1: #6366f1; --dot-2: #2dd4bf; --dot-3: #f472b6; --dot-4: #38bdf8;
+    --ok: #10b981;
+    color-scheme: light;
   }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --ink: #e8eefc;
+    --stone-900: #eef3ff;
+    --stone-800: #dce5fa;
+    --stone-700: #bfcbe6;
+    --stone-600: #93a2c6;
+    --stone-500: #7d8bb0;
+    --stone-400: #5a678c;
+    --page: #040917;
+    --accent: #3b82f6;
+    --accent-soft: #60a5fa;
+    --accent-deep: #2563eb;
+    --glass: rgb(12 22 46 / 0.55);
+    --glass-edge: rgb(147 197 253 / 0.14);
+    --glass-shadow: 0 18px 50px -20px rgb(0 0 0 / 0.9);
+    --glass-inset: inset 0 1px 0 rgb(147 197 253 / 0.08);
+    --item-active: rgb(26 42 79 / 0.85);
+    --item-hover: rgb(26 42 79 / 0.5);
+    --hairline: rgb(147 197 253 / 0.1);
+    --chip: rgb(147 197 253 / 0.08);
+    --btn-glass: rgb(147 197 253 / 0.06);
+    --btn-glass-hover: rgb(147 197 253 / 0.14);
+    --logo: linear-gradient(135deg, #60a5fa, #2563eb);
+    --iridescent: none;
+    --dot-1: #60a5fa; --dot-2: #22d3ee; --dot-3: #a78bfa; --dot-4: #38bdf8;
+  }
+
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
+  html { overflow-x: clip; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    color: var(--ink);
-    background: var(--bg);
-    display: flex;
-    flex-direction: column;
+    position: relative;
+    margin: 0;
     min-height: 100vh;
+    overflow-x: clip;
+    background-color: var(--page);
+    color: var(--stone-900);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
-  header {
-    background: linear-gradient(135deg, var(--blue-dark), var(--blue));
-    color: #fff;
-    padding: 18px 24px 20px;
-    text-align: center;
+  /* Milky light: pale grey with faint pastel glows. */
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: -2;
+    background:
+      radial-gradient(30% 30% at 30% 18%, rgb(251 207 232 / 0.55), transparent 70%),
+      radial-gradient(28% 30% at 70% 12%, rgb(199 210 254 / 0.6), transparent 70%),
+      radial-gradient(30% 35% at 85% 70%, rgb(153 246 228 / 0.4), transparent 70%),
+      radial-gradient(30% 30% at 15% 85%, rgb(186 230 253 / 0.45), transparent 70%),
+      linear-gradient(180deg, #f3f5f8 0%, #eceff4 100%);
+    filter: blur(20px);
   }
-  .course { margin: 0; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.9; }
-  h1 { margin: 6px 0 4px; font-size: clamp(24px, 3.4vw, 38px); line-height: 1.15; }
-  .tagline { margin: 0 auto; max-width: 760px; font-size: 15px; opacity: 0.95; }
-  main {
-    flex: 1;
-    width: 100%;
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 18px 24px 12px;
-    display: grid;
-    gap: 22px;
-    align-content: center;
+  /* Dark: deep navy lit by blurred streaks of electric blue. */
+  :root[data-theme='dark'] body::before {
+    background:
+      radial-gradient(18% 60% at 8% 30%, rgb(37 99 235 / 0.85), transparent 70%),
+      radial-gradient(12% 45% at 3% 55%, rgb(96 165 250 / 0.6), transparent 70%),
+      radial-gradient(40% 14% at 70% 6%, rgb(29 78 216 / 0.7), transparent 70%),
+      radial-gradient(30% 10% at 85% 14%, rgb(56 189 248 / 0.35), transparent 70%),
+      radial-gradient(35% 30% at 95% 75%, rgb(30 58 138 / 0.6), transparent 70%),
+      radial-gradient(25% 25% at 40% 100%, rgb(37 99 235 / 0.35), transparent 70%),
+      linear-gradient(115deg, transparent 30%, rgb(59 130 246 / 0.12) 45%, transparent 60%),
+      linear-gradient(180deg, #050b1d 0%, #040917 100%);
+    filter: blur(30px);
   }
-  .team { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-  .person {
-    background: var(--card);
-    border-radius: 12px;
-    padding: 12px 10px;
-    text-align: center;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  :root[data-theme='dark'] body::after {
+    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(90% 70% at 55% 50%, transparent 40%, rgb(2 5 14 / 0.55));
   }
-  .person img {
-    width: 92px; height: 92px; border-radius: 50%; object-fit: cover;
-    border: 3px solid var(--blue-soft);
+
+  .glass {
+    background: var(--glass);
+    border: 1px solid var(--glass-edge);
+    border-radius: 1.25rem;
+    box-shadow: var(--glass-shadow), var(--glass-inset);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    backdrop-filter: blur(22px) saturate(150%);
   }
-  .person h2 { margin: 8px 0 2px; font-size: 16px; }
-  .person p { margin: 0; font-size: 13px; color: var(--muted); }
-  .links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .button {
-    display: flex; flex-direction: column; justify-content: center;
-    min-height: 74px;
-    background: var(--blue);
-    color: #fff;
-    text-decoration: none;
-    border-radius: 12px;
-    padding: 12px 16px;
-    text-align: center;
-    font-weight: 600;
-    font-size: 17px;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+  :root[data-theme='dark'] .glass {
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    backdrop-filter: blur(24px) saturate(140%);
   }
-  .button:hover, .button:focus-visible { background: var(--blue-dark); }
-  .button span { font-weight: 400; font-size: 13px; opacity: 0.9; margin-top: 3px; }
-  .docs {
-    background: var(--card);
-    border-radius: 12px;
-    padding: 12px 16px;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
-    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px;
-    font-size: 15px;
+
+  /* Shell: sidebar + content, the app's proportions. */
+  .shell {
+    display: flex; gap: 1.5rem;
+    max-width: 1440px; min-height: 100vh;
+    margin: 0 auto; padding: 1.5rem;
   }
-  .docs strong { color: var(--blue-dark); }
-  .docs a { color: var(--blue); font-weight: 600; text-decoration: none; }
-  .docs a:hover, .docs a:focus-visible { text-decoration: underline; }
-  footer { text-align: center; font-size: 13px; color: var(--muted); padding: 6px 16px 14px; }
+  .sidebar {
+    position: sticky; top: 1.5rem;
+    width: 15rem; flex: none;
+    height: calc(100vh - 3rem);
+    display: flex; flex-direction: column;
+    padding: 1rem;
+  }
+  .brand { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem; border-radius: 1rem; color: inherit; text-decoration: none; }
+  .brand strong { display: block; font-size: 1rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
+  .brand small { display: block; font-size: 0.75rem; color: var(--stone-500); }
+  .mark {
+    width: 2.25rem; height: 2.25rem; flex: none;
+    display: flex; align-items: flex-end; justify-content: center; gap: 3px;
+    padding-bottom: 0.625rem; border-radius: 0.75rem;
+    background: var(--logo);
+    box-shadow: 0 4px 6px -1px rgb(165 180 252 / 0.4), 0 2px 4px -2px rgb(165 180 252 / 0.4);
+  }
+  .mark i { width: 3px; border-radius: 9999px; background: #fff; }
+  .mark i:nth-child(1) { height: 0.5rem; opacity: 0.6; }
+  .mark i:nth-child(2) { height: 0.75rem; opacity: 0.8; }
+  .mark i:nth-child(3) { height: 1rem; }
+  .sidebar hr { margin: 1rem 0; border: 0; border-top: 1px solid var(--hairline); }
+  .nav-label {
+    margin: 0; padding: 0 0.75rem 0.25rem;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--stone-400);
+  }
+  .nav-gap { padding-top: 1rem; }
+  .item {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.625rem 0.75rem; margin-top: 0.25rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem; color: var(--stone-600); text-decoration: none;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .item:hover, .item:focus-visible { background: var(--item-hover); outline: none; }
+  .item.active { background: var(--item-active); color: var(--stone-900); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); }
+  .item svg { width: 1.125rem; height: 1.125rem; flex: none; }
+  .item[aria-disabled='true'] { opacity: 0.55; cursor: default; }
+  .item[aria-disabled='true']:hover { background: transparent; }
+  .item .soon { margin-left: auto; font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--stone-400); }
+  .sidebar .note { margin: auto 0 0; padding: 0 0.75rem; font-size: 0.75rem; line-height: 1.6; color: var(--stone-500); }
+
+  .content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.5rem 0.5rem 0.5rem 1.25rem; border-radius: 9999px;
+  }
+  .crumbs { margin: 0; font-size: 0.875rem; color: var(--stone-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crumbs b { font-weight: 500; color: var(--stone-700); }
+  .topbar .brand-mini { display: none; align-items: center; gap: 0.625rem; color: inherit; text-decoration: none; font-weight: 600; }
+  .switch { display: flex; gap: 2px; padding: 2px; border-radius: 9999px; background: var(--chip); flex: none; }
+  .switch button {
+    width: 2rem; height: 2rem; border: 0; border-radius: 9999px;
+    display: grid; place-items: center; cursor: pointer;
+    background: transparent; color: var(--stone-500);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .switch button:hover { color: var(--stone-800); }
+  .switch button[aria-pressed='true'] { background: var(--item-active); color: var(--stone-900); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+  :root:not([data-theme='dark']) .switch button[aria-pressed='true'] { background: rgb(255 255 255 / 0.9); }
+  .switch svg { width: 1rem; height: 1rem; }
+
+  main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; padding: 2rem 0; }
+  .eyebrow { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--stone-600); }
+  h1 { margin: 0.5rem 0 0; font-size: clamp(1.875rem, 3vw, 2.25rem); line-height: 1.1; font-weight: 600; letter-spacing: -0.025em; }
+  h1 span { color: var(--stone-500); font-weight: 500; }
+
+  /* Hero: the app's iridescent repository card. */
+  .hero {
+    position: relative; overflow: hidden; isolation: isolate;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem; align-items: center;
+    padding: 1.75rem 2rem;
+  }
+  .hero::before { content: ''; position: absolute; inset: 0; background: var(--iridescent); opacity: 0.55; z-index: -1; }
+  .label { margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--stone-500); }
+  .lead { margin: 0.5rem 0 0; max-width: 40rem; font-size: 0.9375rem; line-height: 1.6; color: var(--stone-700); }
+  .actions { display: flex; flex-direction: column; gap: 0.625rem; min-width: 15rem; }
+  .btn-accent, .btn-glass {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    padding: 0.75rem 1.25rem; border-radius: 9999px;
+    font-size: 0.875rem; text-decoration: none; white-space: nowrap;
+    transition: transform 150ms ease, filter 150ms ease, background-color 150ms ease;
+  }
+  .btn-accent {
+    color: #fff; font-weight: 600;
+    background: linear-gradient(135deg, var(--accent-soft), var(--accent-deep));
+    box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--accent-deep) 55%, transparent);
+  }
+  .btn-accent:hover, .btn-accent:focus-visible { filter: brightness(1.06); transform: translateY(-1px); outline: none; }
+  .btn-glass {
+    color: var(--ink); font-weight: 500;
+    background: var(--btn-glass); border: 1px solid var(--glass-edge);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  }
+  .btn-glass:hover, .btn-glass:focus-visible { background: var(--btn-glass-hover); transform: translateY(-1px); outline: none; }
+  .btn-glass[aria-disabled='true'] { opacity: 0.5; cursor: default; }
+  .btn-glass[aria-disabled='true']:hover { transform: none; background: var(--btn-glass); }
+  .btn-accent svg, .btn-glass svg { width: 1rem; height: 1rem; flex: none; }
+
+  /* Team: the app's metric cards. */
+  .team { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; }
+  .member {
+    display: flex; flex-direction: column; gap: 0.875rem;
+    padding: 1.25rem 1.5rem;
+    transition: transform 200ms ease, box-shadow 200ms ease;
+  }
+  .member:hover { transform: translateY(-3px); box-shadow: 0 18px 50px -14px rgb(76 29 149 / 0.3), var(--glass-inset); }
+  .member .role { white-space: nowrap; }
+  .dot { width: 0.625rem; height: 0.625rem; border-radius: 9999px; flex: none; background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 14%, transparent); }
+  .who { display: flex; align-items: center; gap: 0.875rem; }
+  .member img { width: 3.5rem; height: 3.5rem; border-radius: 9999px; object-fit: cover; flex: none; box-shadow: 0 0 0 2px var(--glass-edge), 0 6px 16px -6px rgb(0 0 0 / 0.3); }
+  .member .sub { margin: 0.25rem 0 0; font-size: 0.75rem; color: var(--stone-600); }
+  .member h2 { margin: 0; font-size: 1.125rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; }
+
+  footer { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.75rem; color: var(--stone-600); }
+  .status { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.75rem; border-radius: 9999px; white-space: nowrap; }
+  .status i { width: 6px; height: 6px; border-radius: 9999px; background: var(--ok); }
+  footer p { margin: 0; text-align: right; color: var(--stone-500); line-height: 1.5; }
+  footer p b { font-weight: 500; color: var(--stone-700); }
+
+  /* Loading in: the app's `enter`, staggered by --i. */
+  @keyframes enter { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
+  .enter { animation: enter 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 55ms); }
+  @media (prefers-reduced-motion: reduce) {
+    .enter { animation: none; }
+    .member, .btn-accent, .btn-glass { transition: none; }
+    .member:hover, .btn-accent:hover, .btn-glass:hover { transform: none; }
+  }
+
+  /* Short laptop windows: tighten so everything stays on one screen. */
+  @media (max-height: 760px) and (min-width: 1001px) {
+    .shell { padding: 1rem; gap: 1.25rem; }
+    .sidebar { top: 1rem; height: calc(100vh - 2rem); padding: 0.75rem; }
+    .sidebar hr { margin: 0.625rem 0; }
+    .item { padding: 0.5rem 0.75rem; margin-top: 0.125rem; }
+    .nav-gap { padding-top: 0.625rem; }
+    main { gap: 1rem; padding: 1.25rem 0; }
+    .hero { padding: 1.25rem 1.5rem; }
+    .member { padding: 1rem 1.25rem; gap: 0.625rem; }
+    .member img { width: 3rem; height: 3rem; }
+  }
+  @media (max-height: 640px) and (min-width: 1001px) {
+    .item { padding: 0.375rem 0.75rem; font-size: 0.8125rem; }
+    .brand { padding: 0.25rem 0.5rem; }
+    main { gap: 0.875rem; padding: 0.875rem 0; }
+    h1 { font-size: 1.75rem; }
+    .lead { font-size: 0.875rem; line-height: 1.5; }
+    .btn-accent, .btn-glass { padding: 0.5625rem 1.125rem; }
+    .actions { gap: 0.5rem; }
+    .member .role { font-size: 0.6875rem; }
+    .sidebar .note { display: none; }
+  }
+
+  /* Small laptops: tighter cards. */
+  @media (max-width: 1280px) and (min-width: 1001px) {
+    .team { gap: 1rem; }
+    .member { padding: 1rem 1.125rem; }
+    .who { gap: 0.625rem; }
+    .member img { width: 2.75rem; height: 2.75rem; }
+    .member h2 { font-size: 1rem; }
+  }
+  @media (max-width: 1160px) and (min-width: 1001px) {
+    .hero { grid-template-columns: 1fr; }
+    .actions { flex-direction: row; min-width: 0; }
+    .actions a { flex: 1; }
+    .team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .member { flex-direction: row-reverse; align-items: center; justify-content: space-between; }
+  }
+
+  /* Tablets and phones: the sidebar becomes a links card under the content. */
+  @media (max-width: 1000px) {
+    .shell { flex-direction: column; padding: 1rem; gap: 1rem; }
+    .content { display: contents; }
+    .topbar { order: 0; }
+    main { order: 1; padding: 0.5rem 0; gap: 1rem; }
+    .sidebar { order: 2; position: static; width: auto; height: auto; }
+    footer { order: 3; }
+    .sidebar .brand, .sidebar hr { display: none; }
+    .sidebar nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 0.5rem; }
+    .sidebar nav .nav-label { grid-column: 1 / -1; }
+    .sidebar .note { margin-top: 0.75rem; }
+    .topbar .brand-mini { display: flex; }
+    .crumbs { font-size: 0.8125rem; }
+    .hero { grid-template-columns: 1fr; padding: 1.5rem; }
+    .actions { flex-direction: row; min-width: 0; }
+    .actions a { flex: 1; }
+    .team { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .member { padding: 1rem 1.25rem; gap: 0.625rem; }
+  }
   @media (max-width: 760px) {
-    .team { grid-template-columns: repeat(2, 1fr); }
-    .links { grid-template-columns: 1fr; }
+    .crumbs { display: none; }
+    .actions { flex-direction: column; }
+    .sidebar nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 520px) {
+    .team { grid-template-columns: 1fr; }
+    .sidebar nav { grid-template-columns: 1fr; }
+    footer { flex-direction: column; align-items: flex-start; }
+    footer p { text-align: left; }
+    .hero { padding: 1.25rem; }
   }
 </style>
 </head>
 <body>
-<header>
-  <p class="course">CS 4850 Senior Project &middot; Section 02 &middot; Fall 2026 &middot; Kennesaw State University</p>
-  <h1>SP-29 &middot; GitHub Analyzer (RepoMetry)</h1>
-  <p class="tagline">A web app that syncs a GitHub repository and shows how work moves through it: pull request cycle time, review speed, commit activity, issues, contributors, and languages.</p>
-</header>
+<div class="shell">
+  <aside class="sidebar glass enter" aria-label="Project navigation">
+    <a class="brand" href="./">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span><strong>RepoMetry</strong><small>SP-29 · GitHub Analyzer</small></span>
+    </a>
+    <hr>
+    <nav aria-label="Links">
+      <p class="nav-label">Project</p>
+      <a class="item active" href="./">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+        Overview
+      </a>
+      <a class="item" href="docs/SP-29-GitHubAnalyzer-FinalReport.pdf">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+        Final Report
+      </a>
+      <!-- VIDEO LINK (sidebar): when the YouTube URL exists, give this <a> href="https://youtu.be/VIDEO_ID",
+           remove aria-disabled and title. -->
+      <a class="item" id="nav-video" aria-disabled="true" title="Coming soon on YouTube">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>
+        Presentation Video
+      </a>
+      <a class="item" href="https://github.com/RepoMetry/github-analyzer-public">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>
+        Source Code
+      </a>
 
-<main>
-  <section class="team" aria-label="Team">
-    <div class="person"><img src="img/ramon.jpg" alt="Ramon Mandujano"><h2>Ramon Mandujano</h2><p>Team Leader / Developer</p></div>
-    <div class="person"><img src="img/mikkel.jpg" alt="Mikkel Welch"><h2>Mikkel Welch</h2><p>Developer / Testing</p></div>
-    <div class="person"><img src="img/jesus.jpg" alt="Jesus Orellanes"><h2>Jesus Orellanes</h2><p>Developer / Documentation</p></div>
-    <div class="person"><img src="img/james.jpg" alt="James Widner"><h2>James Widner</h2><p>Developer / Analysis</p></div>
-  </section>
+      <p class="nav-label nav-gap">Documents (PDF)</p>
+      <a class="item" href="docs/SP-29-GitHubAnalyzer-Requirements.pdf">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg>
+        Requirements (SRS)
+      </a>
+      <a class="item" href="docs/SP-29-GitHubAnalyzer-Design.pdf">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5zM3 13l9 5 9-5"/></svg>
+        Design (SDD)
+      </a>
+      <a class="item" href="docs/SP-29-GitHubAnalyzer-Development.pdf">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+        Development
+      </a>
+      <a class="item" href="docs/SP-29-GitHubAnalyzer-TestPlan-TestReport.pdf">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>
+        Test Plan and Report
+      </a>
+    </nav>
+    <p class="note">Read-only analytics: nothing is ever changed on GitHub.</p>
+  </aside>
 
-  <section class="links" aria-label="Main links">
-    <a class="button" href="docs/SP-29-GitHubAnalyzer-FinalReport.pdf">Final Report<span>PDF</span></a>
-    <!-- VIDEO LINK: when the YouTube URL exists, replace this line with
-         <a class="button" id="video" href="https://youtu.be/VIDEO_ID">Final Presentation Video<span>YouTube</span></a> -->
-    <a class="button" id="video" aria-disabled="true">Final Presentation Video<span>Coming soon on YouTube</span></a>
-    <a class="button" href="https://github.com/RepoMetry/github-analyzer-public">Source Code on GitHub<span>RepoMetry/github-analyzer-public</span></a>
-  </section>
+  <div class="content">
+    <header class="topbar glass enter">
+      <a class="brand-mini" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>RepoMetry</a>
+      <p class="crumbs"><b>CS 4850 Senior Project</b> · Section 02 · Fall 2026 · Kennesaw State University</p>
+      <div class="switch" role="group" aria-label="Theme">
+        <button type="button" data-set="light" aria-label="Light theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
+        </button>
+        <button type="button" data-set="dark" aria-label="Dark theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>
+        </button>
+      </div>
+    </header>
 
-  <section class="docs" aria-label="Project documents">
-    <strong>Project documents (PDF):</strong>
-    <a href="docs/SP-29-GitHubAnalyzer-Requirements.pdf">Requirements (SRS)</a>
-    <a href="docs/SP-29-GitHubAnalyzer-Design.pdf">Design (SDD)</a>
-    <a href="docs/SP-29-GitHubAnalyzer-Development.pdf">Development</a>
-    <a href="docs/SP-29-GitHubAnalyzer-TestPlan-TestReport.pdf">Test Plan and Test Report</a>
-  </section>
-</main>
+    <main>
+      <div class="enter" style="--i:1">
+        <p class="eyebrow">Project SP-29 · CS 4850 · Fall 2026</p>
+        <h1>GitHub Analyzer <span>(RepoMetry)</span></h1>
+      </div>
 
-<footer>Instructor: Sharon Perry &middot; Kennesaw State University, College of Computing and Software Engineering</footer>
+      <section class="hero glass enter" style="--i:2" aria-label="About the project">
+        <div>
+          <p class="label"><span class="dot" style="--c: var(--accent)"></span>Delivery analytics for GitHub</p>
+          <p class="lead">A web app that syncs a GitHub repository and shows how work moves through it: pull request cycle time, review speed, commit activity, issues, contributors, and languages.</p>
+        </div>
+        <div class="actions">
+          <a class="btn-accent" href="docs/SP-29-GitHubAnalyzer-FinalReport.pdf">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+            Final Report (PDF)
+          </a>
+          <!-- VIDEO LINK: when the YouTube URL exists, give this <a> href="https://youtu.be/VIDEO_ID",
+               remove aria-disabled and title, and change the text to "Final Presentation Video". -->
+          <a class="btn-glass" id="video" aria-disabled="true" title="Coming soon on YouTube">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            Presentation Video (soon)
+          </a>
+          <a class="btn-glass" href="https://github.com/RepoMetry/github-analyzer-public">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>
+            Source Code on GitHub
+          </a>
+        </div>
+      </section>
+
+      <section class="team" aria-label="Team">
+        <article class="member glass enter" style="--i:3">
+          <p class="label role"><span class="dot" style="--c: var(--dot-1)"></span>Lead</p>
+          <div class="who"><img src="img/ramon.jpg" alt="Ramon Mandujano"><div><h2>Ramon Mandujano</h2><p class="sub">Team Leader / Developer</p></div></div>
+        </article>
+        <article class="member glass enter" style="--i:4">
+          <p class="label role"><span class="dot" style="--c: var(--dot-2)"></span>Testing</p>
+          <div class="who"><img src="img/mikkel.jpg" alt="Mikkel Welch"><div><h2>Mikkel Welch</h2><p class="sub">Developer / Testing</p></div></div>
+        </article>
+        <article class="member glass enter" style="--i:5">
+          <p class="label role"><span class="dot" style="--c: var(--dot-3)"></span>Documentation</p>
+          <div class="who"><img src="img/jesus.jpg" alt="Jesus Orellanes"><div><h2>Jesus Orellanes</h2><p class="sub">Developer / Documentation</p></div></div>
+        </article>
+        <article class="member glass enter" style="--i:6">
+          <p class="label role"><span class="dot" style="--c: var(--dot-4)"></span>Analysis</p>
+          <div class="who"><img src="img/james.jpg" alt="James Widner"><div><h2>James Widner</h2><p class="sub">Developer / Analysis</p></div></div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="enter" style="--i:7">
+      <span class="status glass"><i aria-hidden="true"></i>Instructor: Sharon Perry</span>
+      <p><b>SP-29 GitHub Analyzer</b> · Kennesaw State University · CS 4850-02 Senior Project · Fall 2026<br>College of Computing and Software Engineering</p>
+    </footer>
+  </div>
+</div>
+<script>
+  (function () {
+    var root = document.documentElement;
+    var buttons = document.querySelectorAll('.switch button');
+    function paint() {
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.set === root.dataset.theme)); });
+    }
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        root.dataset.theme = b.dataset.set;
+        try { localStorage.setItem('repometry-site-theme', b.dataset.set); } catch (e) {}
+        paint();
+      });
+    });
+    paint();
+  })();
+</script>
 </body>
 </html>
