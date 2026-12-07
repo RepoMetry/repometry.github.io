@@ -187,7 +187,7 @@
   .button .ic svg { width: 19px; height: 19px; }
   .button .tx { white-space: nowrap; display: flex; flex-direction: column; min-width: 0; font-weight: 600; font-size: 15px; line-height: 1.2; }
   .button span.sub { font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .button[aria-disabled="true"] { cursor: default; }
+  .button[aria-disabled="true"] { cursor: default; opacity: 0.6; }
   .button[aria-disabled="true"]:hover { transform: none; background: rgba(255, 255, 255, 0.1); }
   .button[aria-disabled="true"] .ic { background: rgba(255, 255, 255, 0.18); color: var(--ink); }
 
@@ -232,24 +232,94 @@
     @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
   }
 
-  /* Short laptop screens: tighten so everything stays on one screen */
+  /* Short laptop windows (browser bars eat ~110px): compress vertically */
   @media (max-height: 760px) and (min-width: 1001px) {
     .tagline { margin-top: 8px; }
     .docs a { padding: 7px 10px; }
     .docs .file { width: 36px; height: 36px; }
   }
+  @media (max-height: 700px) and (min-width: 1001px) {
+    .stage { padding-top: 10px; padding-bottom: 8px; gap: 10px; }
+    .addr { padding-top: 5px; padding-bottom: 5px; }
+    .addr .url { padding: 4px 12px; }
+    .window { padding: 12px; gap: 10px; }
+    .screen { padding: 14px 24px 14px; }
+    .eyebrow { margin-top: 10px; font-size: 12px; }
+    h1 { font-size: clamp(28px, 3.4vw, 42px); }
+    .tagline { font-size: 14px; line-height: 1.45; }
+    .team { margin-top: 12px; }
+    .person { padding: 8px 6px; gap: 6px; }
+    .person img { width: 44px; height: 44px; }
+    .bar { padding: 6px; }
+    .button { padding: 6px 14px 6px 8px; }
+    .button .ic { width: 34px; height: 34px; }
+    .docs { padding-top: 14px; }
+    .docs-head { padding-bottom: 8px; }
+    .docs a { padding: 6px 10px; }
+    .docs .file { width: 34px; height: 34px; }
+  }
+  @media (max-height: 630px) and (min-width: 1001px) {
+    .chip-row { display: none; }
+    .eyebrow { margin-top: 0; }
+    .tagline { margin-top: 6px; }
+    .person p { font-size: 11.5px; }
+    footer { font-size: 11.5px; }
+  }
 
-  /* Tablet and phone: stack and allow scrolling */
+  /* Small laptops and iPad landscape: drop the rail (its links repeat the bar) */
+  @media (max-width: 1240px) and (min-width: 1001px) {
+    .scene { grid-template-columns: minmax(0, 1fr) minmax(230px, 260px); }
+    .rail { display: none; }
+    .button .ic { width: 34px; height: 34px; }
+    .button { gap: 10px; padding-right: 12px; }
+    .button .tx { font-size: 14px; }
+    .docs .meta small { display: none; }
+  }
+  @media (max-width: 1120px) and (min-width: 1001px) {
+    .button span.sub { display: none; }
+    .person h2 { font-size: 13.5px; }
+  }
+
+  /* Tablets: single column, still compact enough for one screen in portrait */
   @media (max-width: 1000px) {
     .scene { grid-template-columns: 1fr; }
-    .rail { flex-direction: row; justify-self: center; order: 3; }
-    .docs { order: 2; }
-    .team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rail { display: none; }
+    .team { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .person h2 { white-space: normal; }
+    .docs ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .docs .sep { display: none; }
+    .docs .meta small { display: none; }
+    .button span.sub { display: none; }
+    .bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .button { gap: 8px; padding: 6px 10px 6px 6px; }
+    .button .ic { width: 32px; height: 32px; }
+    .button .ic svg { width: 16px; height: 16px; }
+    .button .tx { font-size: 13.5px; white-space: normal; }
   }
+
+  /* Phones: stack everything and let it scroll */
   @media (max-width: 640px) {
     .addr .course { display: none; }
     .bar { grid-template-columns: 1fr; border-radius: var(--r-lg); }
-    .team { grid-template-columns: 1fr; }
+    .button span.sub { display: block; }
+    .team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .docs ul { grid-template-columns: 1fr; }
+    .docs .meta small { display: block; }
+    .button { gap: 12px; padding: 9px 16px 9px 10px; }
+    .button .ic { width: 40px; height: 40px; }
+    .button .tx { font-size: 15px; white-space: nowrap; }
+  }
+  /* Big monitors: scale the whole scene up so it doesn't float small */
+  @media (min-width: 1800px) and (min-height: 900px) {
+    .scene, .addr, footer { zoom: 1.15; }
+  }
+  @media (min-width: 2300px) and (min-height: 1150px) {
+    .scene, .addr, footer { zoom: 1.4; }
+  }
+
+  @media (max-width: 380px) {
+    .button .tx { white-space: normal; }
+    .person h2 { font-size: 13px; }
   }
 </style>
 </head>
@@ -311,7 +381,7 @@
         <!-- VIDEO LINK: when the YouTube URL exists, replace this line with
              <a class="button" id="video" href="https://youtu.be/VIDEO_ID"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span class="tx">Presentation Video<span class="sub">Final video on YouTube</span></span></a>
              and give the rail's #rail-video link the same href (remove its aria-disabled). -->
-        <a class="button" id="video" aria-disabled="true">
+        <a class="button" id="video" aria-disabled="true" title="Coming soon on YouTube">
           <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
           <span class="tx">Presentation Video<span class="sub">Final video, coming soon</span></span>
         </a>
